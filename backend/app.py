@@ -4,7 +4,7 @@ from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import case, func, text
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="../dist", static_url_path="")
 CORS(app)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///valorant_tracker.db"
 db = SQLAlchemy(app)
@@ -278,6 +278,11 @@ def report():
         },
         "matches": [match_to_dict(m) for m in matches],
     })
+
+
+@app.route("/")
+def home():
+    return app.send_static_file("index.html")
 
 
 if __name__ == "__main__":

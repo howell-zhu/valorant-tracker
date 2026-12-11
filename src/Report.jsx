@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 
-const API = 'http://127.0.0.1:5000/api'
+const API = '/api'
 
 const emptyFilters = { map_id: '', on_date: '', date_from: '', date_to: '', agent_id: '' }
 

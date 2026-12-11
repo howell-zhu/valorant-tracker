@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 
-const API = 'http://127.0.0.1:5000/api'
+const API = '/api'
 
 const emptyPlayer = { player_name: '', agent_id: '', team: 'A', kills: 0, deaths: 0, assists: 0 }
 const emptyForm = { played_on: '', map_id: '', team_a_rounds: 0, team_b_rounds: 0, players: [] }
