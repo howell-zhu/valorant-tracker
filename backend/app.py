@@ -2,7 +2,7 @@ from datetime import date
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import case, func
+from sqlalchemy import case, func, text
 
 app = Flask(__name__)
 CORS(app)
@@ -203,20 +203,41 @@ def report():
     if request.args.get("on_date") and (request.args.get("date_from") or request.args.get("date_to")):
         return jsonify({"error": "Use either a date or a date range, not both"}), 400
     conditions = []
+    where_parts = []
+    params = {}
     try:
         if request.args.get("map_id"):
-            conditions.append(Match.map_id == int(request.args["map_id"]))
+            map_id = int(request.args["map_id"])
+            conditions.append(Match.map_id == map_id)
+            where_parts.append("m.map_id = :map_id")
+            params["map_id"] = map_id
         if request.args.get("on_date"):
-            conditions.append(Match.played_on == date.fromisoformat(request.args["on_date"]))
+            on_date = date.fromisoformat(request.args["on_date"])
+            conditions.append(Match.played_on == on_date)
+            where_parts.append("m.played_on = :on_date")
+            params["on_date"] = on_date.isoformat()
         if request.args.get("date_from"):
-            conditions.append(Match.played_on >= date.fromisoformat(request.args["date_from"]))
+            date_from = date.fromisoformat(request.args["date_from"])
+            conditions.append(Match.played_on >= date_from)
+            where_parts.append("m.played_on >= :date_from")
+            params["date_from"] = date_from.isoformat()
         if request.args.get("date_to"):
-            conditions.append(Match.played_on <= date.fromisoformat(request.args["date_to"]))
+            date_to = date.fromisoformat(request.args["date_to"])
+            conditions.append(Match.played_on <= date_to)
+            where_parts.append("m.played_on <= :date_to")
+            params["date_to"] = date_to.isoformat()
         if request.args.get("agent_id"):
             agent_id = int(request.args["agent_id"])
             conditions.append(Match.players.any(MatchPlayer.agent_id == agent_id))
+            where_parts.append(
+                "EXISTS (SELECT 1 FROM match_players f "
+                "WHERE f.match_id = m.id AND f.agent_id = :agent_id)"
+            )
+            params["agent_id"] = agent_id
     except ValueError:
         return jsonify({"error": "Invalid filter"}), 400
+
+    where_sql = " AND ".join(where_parts) if where_parts else "1 = 1"
 
     matches = (
         Match.query.filter(*conditions)
@@ -224,24 +245,29 @@ def report():
         .all()
     )
 
-    top_agent = (
-        db.session.query(Agent.name, func.count(MatchPlayer.id))
-        .select_from(MatchPlayer)
-        .join(Match, MatchPlayer.match_id == Match.id)
-        .join(Agent, MatchPlayer.agent_id == Agent.id)
-        .filter(*conditions)
-        .group_by(Agent.id, Agent.name)
-        .order_by(func.count(MatchPlayer.id).desc(), Agent.name)
-        .first()
-    )
+    top_agent = db.session.execute(
+        text(
+            "SELECT a.name, COUNT(p.id) AS times_played "
+            "FROM match_players p "
+            "JOIN matches m ON p.match_id = m.id "
+            "JOIN agents a ON p.agent_id = a.id "
+            f"WHERE {where_sql} "
+            "GROUP BY a.id, a.name "
+            "ORDER BY times_played DESC, a.name "
+            "LIMIT 1"
+        ),
+        params,
+    ).first()
 
-    highest_kills = (
-        db.session.query(func.max(MatchPlayer.kills))
-        .select_from(MatchPlayer)
-        .join(Match, MatchPlayer.match_id == Match.id)
-        .filter(*conditions)
-        .scalar()
-    )
+    highest_kills = db.session.execute(
+        text(
+            "SELECT MAX(p.kills) "
+            "FROM match_players p "
+            "JOIN matches m ON p.match_id = m.id "
+            f"WHERE {where_sql}"
+        ),
+        params,
+    ).scalar()
 
     return jsonify({
         "stats": {
