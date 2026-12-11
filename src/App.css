@@ -1,0 +1,90 @@
+.app {
+  max-width: 1000px;
+  margin: 24px auto;
+  padding: 0 16px;
+  font-family: system-ui, sans-serif;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin: 8px 0;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid #888;
+  padding: 6px;
+  text-align: left;
+}
+
+.error {
+  color: red;
+}
+
+.stats {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #888;
+}
+
+.row input[type="number"] {
+  width: 70px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal {
+  background: white;
+  color: black;
+  padding: 16px 24px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 80vh;
+  overflow: auto;
+}
+
+.player-row {
+  display: grid;
+  grid-template-columns: 160px 90px 130px 70px 70px 70px 80px;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.player-row input,
+.player-row select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.player-header {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.modal h4 {
+  margin: 16px 0 6px;
+}
